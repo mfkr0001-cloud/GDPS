@@ -1,0 +1,60 @@
+services:
+  - type: pserv
+    name: neixorino-db
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./render-db/Dockerfile
+    dockerContext: .
+    disk:
+      name: neixorino-mariadb-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MARIADB_DATABASE
+        value: muchocore
+      - key: MARIADB_USER
+        value: muchocore_user
+      - key: MARIADB_PASSWORD
+        generateValue: true
+      - key: MARIADB_ROOT_PASSWORD
+        generateValue: true
+
+  - type: web
+    name: neixorino-gdps
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: neixorino-app-data
+      mountPath: /var/lib/muchocore
+      sizeGB: 5
+    envVars:
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: neixorino-db
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: muchocore
+      - key: DB_USER
+        value: muchocore_user
+      - key: DB_PASS
+        fromService:
+          type: pserv
+          name: neixorino-db
+          envVarKey: MARIADB_PASSWORD
+      - key: ADMIN_USER
+        value: admin
+      - key: MUCHO_ADMIN_PASSWORD
+        generateValue: true
+      - key: MUCHO_GD_VERSIONS
+        value: all
+      - key: MUCHO_CUSTOM_CONTENT_URL
+        value: https://geometrydashfiles.b-cdn.net

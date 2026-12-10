@@ -1,0 +1,28 @@
+FROM caddy:2.10-alpine AS caddy
+
+FROM composer:2 AS composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+FROM php:8.3-fpm-bookworm
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libonig-dev libzip-dev supervisor \
+    && docker-php-ext-install pdo_mysql mbstring zip opcache \
+    && printf '%s\n' 'clear_env = no' > /usr/local/etc/php-fpm.d/zz-render-environment.conf \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+WORKDIR /var/www/mucho-core
+COPY . .
+COPY --from=composer /app/vendor ./vendor
+COPY docker/Caddyfile.render /etc/caddy/Caddyfile
+COPY docker/render-supervisord.conf /etc/supervisor/conf.d/muchocore.conf
+COPY docker/render-entrypoint.sh /usr/local/bin/muchocore-render-entrypoint
+
+RUN chmod +x /usr/local/bin/muchocore-render-entrypoint \
+    && mkdir -p /var/lib/muchocore /run/php
+
+ENV APP_ENV=production
+EXPOSE 10000
+ENTRYPOINT ["/usr/local/bin/muchocore-render-entrypoint"]

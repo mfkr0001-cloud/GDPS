@@ -1,0 +1,12 @@
+.git
+.github
+.secrets
+.env
+.env.*
+vendor
+storage
+releases
+patched
+GeometryDash2.0.exe
+*.zip
+*.log
