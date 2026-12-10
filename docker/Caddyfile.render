@@ -1,0 +1,41 @@
+:{$PORT:10000} {
+    root * /var/www/mucho-core/public
+    encode gzip zstd
+
+    request_body {
+        max_size 75MB
+    }
+
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+
+    handle /assets/muchocore-dashboard-logo.jpg {
+        rewrite * /assets/muchocore-logo.jpg
+        file_server
+    }
+
+    handle_path /music/* {
+        root * /var/www/mucho-core/storage/music-public
+        file_server
+    }
+
+    handle_path /downloads/android/* {
+        root * /var/www/mucho-core/releases/android
+        file_server
+    }
+
+    @legacy_recovery path /GD/accountHelp /GD/accountHelp.php
+    handle @legacy_recovery {
+        rewrite * /api/api/accounts/lostusername.php
+    }
+
+    @hidden path /.env* /.git/* /composer.json /composer.lock /config/* /src/* /tests/* /storage/*
+    respond @hidden 404
+
+    php_fastcgi 127.0.0.1:9000
+    file_server
+}
